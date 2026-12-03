@@ -114,6 +114,7 @@ Tout l'etat vit dans `./data` sur le Pi, monte en `/opt/data` (l'image est sans 
 | `./data/memories/` | Memoire persistante |
 | `./data/logs/` | Logs (agent, gateway, `gateways/<profil>/current`, `container-boot.log`) |
 | `./data/cron/` | Taches planifiees |
+| `./data/ssh/` | Config SSH de l'agent (cles, `config`, `known_hosts`) → `~/.ssh` du conteneur |
 
 Le contenu de `data/` est ignore par git : il contient des secrets. Le dossier est
 versionne vide (`.gitkeep`) pour qu'un clone soit directement utilisable.
@@ -133,6 +134,44 @@ docker compose exec hermes hermes gateway status
 
 Les secrets vont dans `data/.env`, la config dans `data/config.yaml`
 (voir `hermes config set` — la bonne valeur va automatiquement au bon fichier).
+
+## Acces SSH (l'agent se connecte a tes serveurs)
+
+`./data/ssh/` sur le Pi est monte en `~/.ssh` dans le conteneur
+(`/opt/data/home/.ssh`, le HOME des outils `ssh`, `git`, `gh`).
+Depose ta config dedans — jamais commitee, sauvegardee avec `data/`.
+
+Sur le Pi, une fois (cle dediee recommandee, pas ta cle perso) :
+
+```
+mkdir -p data/ssh && chmod 700 data/ssh
+cp ~/.ssh/id_ed25519_hermes data/ssh/id_ed25519
+chmod 600 data/ssh/id_ed25519
+chown -R 1000:1000 data/ssh   # ou tes HERMES_UID/HERMES_GID
+ssh-keyscan -t ed25519 ton-serveur >> data/ssh/known_hosts
+chmod 600 data/ssh/known_hosts
+docker compose up -d   # (re)cree le montage
+docker compose exec hermes ssh -o IdentitiesOnly=yes user@ton-serveur "echo ok"
+```
+
+Multi-serveurs : ajoute un `data/ssh/config` (mode 600) :
+
+```
+Host srv1
+  HostName 192.168.1.10
+  User admin
+  IdentityFile /opt/data/home/.ssh/id_ed25519
+  IdentitiesOnly yes
+```
+
+Si `data/ssh/` n'existait pas avant le premier `up`, Docker l'a cree en
+`root:root` : corriger avec le `chown` ci-dessus puis `up -d` a nouveau.
+Si tu avais deja des cles dans `data/home/.ssh`, deplace-les vers `data/ssh/`
+(le nouveau montage masque l'ancien contenu).
+
+Pas d'upload depuis le dashboard : le dashboard gere `config.yaml` / `.env`
+(pages **Config** / **API Keys**), pas les fichiers de cles. Apres depot,
+tu peux tester depuis l'onglet **Chat** du dashboard.
 
 ## Reverse proxy (Traefik)
 

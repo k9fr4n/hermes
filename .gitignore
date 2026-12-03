@@ -2,9 +2,15 @@
 .env
 
 # Donnees persistantes du conteneur (/opt/data : config, .env, sessions,
-# skills, memoires, logs — contient des secrets).
-# Le dossier est versionne (via .gitkeep) pour qu'un clone soit directement
+# skills, memoires, logs, cles SSH — contient des secrets).
+# Le dossier est versionne vide (via .gitkeep) pour qu'un clone soit directement
 # utilisable : Docker creerait sinon le dossier en root:root.
 data/**/*
 !data/**/
 !data/**/.gitkeep
+
+# Config SSH de l'agent (data/ssh/ monte en ~/.ssh du conteneur) :
+# cles privees, config et known_hosts ne doivent jamais etre commites.
+# (Deja couvert par data/**/* ci-dessus, rappele ici pour etre explicite.)
+data/ssh/*
+!data/ssh/.gitkeep

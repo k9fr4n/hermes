@@ -52,6 +52,11 @@ services:
       # skills, memoires, logs). Un seul volume suffit : l'image est sans etat
       # et la mise a jour consiste a tirer la nouvelle image.
       - ./data:/opt/data
+      # Config SSH de l'agent (cles privees, config, known_hosts).
+      # Sur le Pi : deposer les fichiers dans ./data/ssh/ (jamais commite).
+      # Dans le conteneur : visible en /opt/data/home/.ssh, soit le ~/.ssh
+      # des outils (ssh, git, gh). Montage imbrique dans /opt/data : volontaire.
+      - ./data/ssh:/opt/data/home/.ssh
     environment:
       # Dashboard supervise par s6 aux cotes du gateway.
       HERMES_DASHBOARD: "1"
